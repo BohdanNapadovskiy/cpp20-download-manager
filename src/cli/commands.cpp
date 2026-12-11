@@ -1,14 +1,19 @@
 #include "cli/commands.hpp"
-#include <cstddef>
-#include <string>
-#include <string_view>
 
 namespace {
+    constexpr std::size_t max_suffix = 9999;
+
     int hex_value(char c) noexcept {
         if (c >= '0' && c <= '9') return c - '0';
         if (c >= 'a' && c <= 'f') return c - 'a' + 10;
         if (c >= 'A' && c <= 'F') return c - 'A' + 10;
         return -1;
+    }
+
+    bool is_free(const std::filesystem::path &candidate, const dm::cli::PathTaken &is_taken) {
+        std::filesystem::path part = candidate;
+        part += ".part";
+        return !is_taken(candidate) && !is_taken(part);
     }
 }
 
@@ -59,5 +64,29 @@ namespace dm::cli {
             return "download";
         }
         return filename;
+    }
+
+    std::optional<std::filesystem::path> unique_target(const std::filesystem::path &dir,
+                                                       std::string_view file_name,
+                                                       const PathTaken &is_taken) {
+        const std::u8string path_file_name(
+            reinterpret_cast<const char8_t *>(file_name.data()),
+            file_name.size()
+        );
+        std::filesystem::path candidate = dir / path_file_name;
+        if (is_free(candidate, is_taken)) {
+            return candidate;
+        }
+        const std::filesystem::path name_path(path_file_name);
+        for (std::size_t n = 1; n <= max_suffix; ++n) {
+            std::filesystem::path numbered = name_path.stem();
+            numbered += " (" + std::to_string(n) + ")";
+            numbered += name_path.extension();
+            candidate = dir / numbered;
+            if (is_free(candidate, is_taken)) {
+                return candidate;
+            }
+        }
+        return std::nullopt;
     }
 }

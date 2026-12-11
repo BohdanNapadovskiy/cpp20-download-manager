@@ -40,6 +40,7 @@ add_executable(dm_tests
         resume_test.cpp
         state_store_test.cpp
         file_name_test.cpp
+        unique_target_test.cpp
         download_manager_test.cpp
 )
 target_link_libraries(dm_tests PRIVATE dm_warnings)
