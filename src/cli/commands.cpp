@@ -1,0 +1,63 @@
+#include "cli/commands.hpp"
+#include <cstddef>
+#include <string>
+#include <string_view>
+
+namespace {
+    int hex_value(char c) noexcept {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    }
+}
+
+namespace dm::cli {
+    std::string percent_decode(std::string_view encoded) {
+        std::string result;
+        result.reserve(encoded.size());
+        std::size_t i = 0;
+        const std::size_t len = encoded.size();
+        while (i < len) {
+            if (encoded[i] == '%' && i + 2 < len) {
+                const int d1 = hex_value(encoded[i + 1]);
+                const int d2 = hex_value(encoded[i + 2]);
+                if (d1 != -1 && d2 != -1) {
+                    const auto byte = static_cast<char>((d1 << 4) | d2);
+                    result.push_back(byte);
+                    i += 3;
+                    continue;
+                }
+            }
+            result.push_back(encoded[i]);
+            i += 1;
+        }
+        return result;
+    }
+
+    std::string file_name_from_url(std::string_view url) {
+        url = url.substr(0, url.find_first_of("?#"));
+        if (const auto scheme_pos = url.find("://"); scheme_pos != std::string_view::npos) {
+            url.remove_prefix(scheme_pos + 3);
+            if (const auto path_pos = url.find('/'); path_pos != std::string_view::npos) {
+                url.remove_prefix(path_pos);
+            } else {
+                url = {};
+            }
+        }
+        if (const auto last_slash = url.rfind('/'); last_slash != std::string_view::npos) {
+            url.remove_prefix(last_slash + 1);
+        }
+        std::string filename = percent_decode(url);
+        constexpr std::string_view invalid_chars = "<>:\"/\\|?*";
+        for (char &c: filename) {
+            if (invalid_chars.find(c) != std::string_view::npos) {
+                c = '_';
+            }
+        }
+        if (filename.empty() || filename == "." || filename == "..") {
+            return "download";
+        }
+        return filename;
+    }
+}

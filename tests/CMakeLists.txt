@@ -39,10 +39,11 @@ add_executable(dm_tests
         retry_test.cpp
         resume_test.cpp
         state_store_test.cpp
+        file_name_test.cpp
         download_manager_test.cpp
 )
 target_link_libraries(dm_tests PRIVATE dm_warnings)
-target_link_libraries(dm_tests PRIVATE dm_core GTest::gtest_main httplib::httplib)
+target_link_libraries(dm_tests PRIVATE dm_core dm_cli GTest::gtest_main httplib::httplib)
 # MinGW defaults to an older Windows API level; httplib requires Windows 10.
 target_compile_definitions(dm_tests PRIVATE _WIN32_WINNT=0x0A00)
 
