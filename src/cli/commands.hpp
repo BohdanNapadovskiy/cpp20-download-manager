@@ -39,4 +39,6 @@ namespace dm::cli {
     [[nodiscard]] std::string_view state_name(core::TaskState state) noexcept;
 
     [[nodiscard]] std::string format_task_row(const core::TaskInfo& task);
+
+    [[nodiscard]] std::string sanitize_file_name(std::string_view name);
 }

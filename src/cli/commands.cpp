@@ -62,16 +62,7 @@ namespace dm::cli {
             url.remove_prefix(last_slash + 1);
         }
         std::string filename = percent_decode(url);
-        constexpr std::string_view invalid_chars = "<>:\"/\\|?*";
-        for (char &c: filename) {
-            if (invalid_chars.find(c) != std::string_view::npos) {
-                c = '_';
-            }
-        }
-        if (filename.empty() || filename == "." || filename == "..") {
-            return "download";
-        }
-        return filename;
+        return sanitize_file_name(filename);
     }
 
     std::optional<std::filesystem::path> unique_target(const std::filesystem::path &dir,
@@ -223,5 +214,19 @@ namespace dm::cli {
             row += std::format("  ({})", task.error_message);
         }
         return row;
+    }
+
+    std::string sanitize_file_name(std::string_view filename) {
+        std::string str_file_name{filename};
+        constexpr std::string_view invalid_chars = "<>:\"/\\|?*";
+        for (char &c: str_file_name) {
+            if (invalid_chars.find(c) != std::string_view::npos) {
+                c = '_';
+            }
+        }
+        if (str_file_name.empty() || str_file_name == "." || str_file_name == "..") {
+            return "download";
+        }
+        return str_file_name;
     }
 }

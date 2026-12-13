@@ -78,6 +78,10 @@ target_link_libraries(dm_core PRIVATE nlohmann_json::nlohmann_json)
 set(DM_CLI_SOURCES
         src/cli/commands.cpp
         src/cli/console.cpp
+        src/cli/state_saver.cpp
+        src/cli/state_saver.hpp
+        src/cli/command_processor.cpp
+        src/cli/command_processor.hpp
 )
 add_library(dm_cli STATIC ${DM_CLI_SOURCES})
 target_link_libraries(dm_cli PUBLIC dm_core)
@@ -85,7 +89,7 @@ target_link_libraries(dm_cli PRIVATE dm_warnings)
 
 add_executable(download-manager src/main.cpp)
 target_link_options(download-manager PRIVATE
-        $<$<CONFIG:Release>:-static-libgcc -static-libstdc++>)
+            $<$<CONFIG:Release>:-static-libgcc -static-libstdc++>)
 target_link_libraries(download-manager PRIVATE dm_cli)
 target_link_libraries(download-manager PRIVATE dm_warnings)
 

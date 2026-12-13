@@ -6,6 +6,7 @@
 
 using dm::cli::file_name_from_url;
 using dm::cli::percent_decode;
+using dm::cli::sanitize_file_name;
 
 // Behaviour checked by these tests (step 5½, README "Поведінка", "Куди зберігати"):
 //   * percent_decode turns every %XX (two hex digits, any case) into one byte, so %D0%B7 gives the
@@ -14,7 +15,10 @@ using dm::cli::percent_decode;
 //   * file_name_from_url takes the last segment of the path, without the query and the fragment,
 //     decodes it, replaces the characters Windows forbids in file names (< > : " / \ | ? *) by _,
 //     and falls back to "download" when nothing usable is left (no path, a trailing slash, or a
-//     name that would point to a directory: "." and "..").
+//     name that would point to a directory: "." and "..");
+//   * sanitize_file_name applies only the last two rules to a name the user typed: forbidden
+//     characters become _, and an empty name, "." or ".." becomes "download"; it does not decode
+//     %XX (that belongs to URLs) and keeps everything else, Cyrillic included.
 namespace {
     std::string utf8(const char8_t* text) {
         return reinterpret_cast<const char*>(text);
@@ -126,5 +130,48 @@ namespace {
         EXPECT_EQ(file_name_from_url("https://example.com/files/.."), "download");
         EXPECT_EQ(file_name_from_url("https://example.com/files/%2E%2E"), "download");
         EXPECT_EQ(file_name_from_url("https://example.com/files/."), "download");
+    }
+
+    // --- sanitize_file_name: a name the user typed ---------------------------------------------
+
+    TEST(SanitizeFileNameTest, UsualNameIsKept) {
+        EXPECT_EQ(sanitize_file_name("report.pdf"), "report.pdf");
+        EXPECT_EQ(sanitize_file_name("my report (final).tar.gz"), "my report (final).tar.gz");
+    }
+
+    TEST(SanitizeFileNameTest, PathSeparatorsCannotLeaveTheDownloadsDirectory) {
+        EXPECT_EQ(sanitize_file_name("../../etc/x"), ".._.._etc_x") << "the file stays in ./downloads";
+        EXPECT_EQ(sanitize_file_name("..\\..\\x"), ".._.._x");
+        EXPECT_EQ(sanitize_file_name("C:\\Windows\\x.dll"), "C__Windows_x.dll");
+    }
+
+    TEST(SanitizeFileNameTest, ForbiddenCharactersBecomeUnderscores) {
+        EXPECT_EQ(sanitize_file_name("a:b*c?d\"e<f>g|h"), "a_b_c_d_e_f_g_h");
+    }
+
+    TEST(SanitizeFileNameTest, DirectoryNamesGiveTheDefaultName) {
+        EXPECT_EQ(sanitize_file_name(""), "download");
+        EXPECT_EQ(sanitize_file_name("."), "download");
+        EXPECT_EQ(sanitize_file_name(".."), "download");
+    }
+
+    TEST(SanitizeFileNameTest, NamesThatOnlyStartWithDotsAreKept) {
+        EXPECT_EQ(sanitize_file_name(".gitignore"), ".gitignore");
+        EXPECT_EQ(sanitize_file_name("..."), "...") << "only exactly . and .. point to a directory";
+    }
+
+    TEST(SanitizeFileNameTest, PercentIsNotDecoded) {
+        EXPECT_EQ(sanitize_file_name("50%20off.txt"), "50%20off.txt")
+                << "%XX belongs to URLs; a typed name is used as typed";
+        EXPECT_EQ(sanitize_file_name("%2E%2E"), "%2E%2E") << "not .. in disguise: it is never decoded";
+    }
+
+    TEST(SanitizeFileNameTest, CyrillicNameIsKept) {
+        EXPECT_EQ(sanitize_file_name(utf8(u8"мій звіт.pdf")), utf8(u8"мій звіт.pdf"));
+    }
+
+    TEST(SanitizeFileNameTest, UrlNameIsNotDecodedTwice) {
+        EXPECT_EQ(file_name_from_url("https://example.com/%2541.txt"), "%41.txt")
+                << "file_name_from_url decodes once, sanitize_file_name must not decode again";
     }
 }
