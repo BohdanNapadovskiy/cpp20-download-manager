@@ -89,4 +89,41 @@ namespace dm::cli {
         }
         return std::nullopt;
     }
+
+    bool TokenizeResult::ok() const noexcept {
+        return error.empty();
+    }
+
+    TokenizeResult tokenize(std::string_view input) {
+        TokenizeResult result;
+        std::string current;
+        bool in_quotes = false;
+        bool has_token = false;
+
+        for (char ch: input) {
+            if (ch == '"') {
+                in_quotes = !in_quotes;
+                has_token = true;
+            } else if ((ch == ' ' || ch == '\t') && !in_quotes) {
+                if (has_token) {
+                    result.tokens.push_back(std::move(current));
+                    current.clear();
+                    has_token = false;
+                }
+            } else {
+                current.push_back(ch);
+                has_token = true;
+            }
+        }
+
+        if (in_quotes) {
+            result.error = "tokenize() failed: unclosed quote, add the closing \"";
+            result.tokens.clear();
+            return result;
+        }
+        if (has_token) {
+            result.tokens.push_back(std::move(current));
+        }
+        return result;
+    }
 }
