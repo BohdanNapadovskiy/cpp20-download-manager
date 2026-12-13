@@ -1,4 +1,7 @@
 #include "cli/commands.hpp"
+#include <format>
+#include <charconv>
+#include <array>
 
 namespace {
     constexpr std::size_t max_suffix = 9999;
@@ -14,6 +17,11 @@ namespace {
         std::filesystem::path part = candidate;
         part += ".part";
         return !is_taken(candidate) && !is_taken(part);
+    }
+
+    [[nodiscard]] std::string filename_utf8(const std::filesystem::path &path) {
+        const auto u8 = path.filename().u8string();
+        return std::string(reinterpret_cast<const char *>(u8.data()), u8.size());
     }
 }
 
@@ -125,5 +133,95 @@ namespace dm::cli {
             result.tokens.push_back(std::move(current));
         }
         return result;
+    }
+
+    std::optional<core::TaskId> parse_task_id(std::string_view text) {
+        core::TaskId id = 0;
+        auto res = std::from_chars(text.data(), text.data() + text.size(),
+                                   id);
+        if (res.ec == std::errc{} && res.ptr == text.data() + text.size()) {
+            return id;
+        }
+        return std::nullopt;
+    }
+
+    std::string format_bytes(std::uint64_t bytes) {
+        if (bytes < 1024) {
+            return std::format("{} B", bytes);
+        }
+        constexpr std::array<std::string_view, 5> units{"B", "KB", "MB", "GB", "TB"};
+        double value = static_cast<double>(bytes);
+        std::size_t unit_idx = 0;
+        while (value >= 1023.95 && unit_idx + 1 < units.size()) {
+            value /= 1024.0;
+            ++unit_idx;
+        }
+        return std::format("{:.1f} {}", value, units[unit_idx]);
+    }
+
+    std::string format_progress(std::uint64_t downloaded, std::uint64_t total) {
+        if (total == 0) {
+            return "?";
+        }
+        if (downloaded >= total) {
+            return "100%";
+        }
+        const std::uint64_t percent = (downloaded * 100) / total;
+        return std::format("{}%", percent);
+    }
+
+    std::string format_speed(std::uint64_t bytes_per_second) {
+        return format_bytes(bytes_per_second) + "/s";
+    }
+
+    std::string_view state_name(core::TaskState state) noexcept {
+        switch (state) {
+            case core::TaskState::Queued:
+                return "Queued";
+            case core::TaskState::Downloading:
+                return "Downloading";
+            case core::TaskState::Paused:
+                return "Paused";
+            case core::TaskState::Canceled:
+                return "Canceled";
+            case core::TaskState::Failed:
+                return "Failed";
+            case core::TaskState::Retrying:
+                return "Retrying";
+            case core::TaskState::Completed:
+                return "Completed";
+        }
+        return "Unknown state";
+    }
+
+    std::string format_task_row(const core::TaskInfo &task) {
+        std::string status_str;
+        if (task.state == core::TaskState::Retrying) {
+            status_str = std::format("Retrying #{}", task.attempt);
+        } else {
+            status_str = std::string(state_name(task.state));
+        }
+        const std::string total_str = (task.total_bytes == 0) ? "?" : format_bytes(task.total_bytes);
+        const std::string size_col = std::format("{} / {}", format_bytes(task.downloaded_bytes), total_str);
+
+        const std::string progress_col = format_progress(task.downloaded_bytes, task.total_bytes);
+        const std::string speed_col = format_speed(task.speed_bps);
+
+        const std::string name = filename_utf8(task.target_path);
+
+        std::string row = std::format(
+            "{:>4}  {:<12}  {:<19}  {:>4}  {:<11}  {}",
+            task.id,
+            status_str,
+            size_col,
+            progress_col,
+            speed_col,
+            name
+        );
+
+        if (task.state == core::TaskState::Failed && !task.error_message.empty()) {
+            row += std::format("  ({})", task.error_message);
+        }
+        return row;
     }
 }
