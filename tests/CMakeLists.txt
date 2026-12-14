@@ -44,6 +44,7 @@ add_executable(dm_tests
         tokenize_test.cpp
         list_format_test.cpp
         state_saver_test.cpp
+        command_processor_test.cpp
         download_manager_test.cpp
 )
 target_link_libraries(dm_tests PRIVATE dm_warnings)
