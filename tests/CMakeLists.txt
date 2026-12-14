@@ -46,6 +46,7 @@ add_executable(dm_tests
         state_saver_test.cpp
         command_processor_test.cpp
         download_manager_test.cpp
+        criteria_test.cpp
 )
 target_link_libraries(dm_tests PRIVATE dm_warnings)
 target_link_libraries(dm_tests PRIVATE dm_core dm_cli GTest::gtest_main httplib::httplib)
