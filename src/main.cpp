@@ -20,6 +20,8 @@ int main() {
     try {
         dm::core::CurlGlobal curl_global;
         dm::cli::ConsoleSession console;
+        // Раніше за менеджер, тож знищиться пізніше: Ctrl+C під час зупинки потоків ще перехоплюється.
+        dm::cli::InterruptGuard interrupt;
 
         const std::filesystem::path downloads_dir = "downloads";
         const std::filesystem::path state_file = downloads_dir / "state.json";
@@ -48,7 +50,7 @@ int main() {
 
         std::cout << "type help for the list of commands\n";
         std::string line;
-        while (true) {
+        while (!interrupt.interrupted()) {
             std::cout << "> " << std::flush;
             if (!std::getline(std::cin, line)) {
                 break;
@@ -64,6 +66,8 @@ int main() {
                 break;
             }
         }
+        // Завжди: обробник Ctrl+C працює в іншому потоці й може поставити прапорець уже після виходу з циклу.
+        std::cout << "stopping..." << std::endl;
         return 0;
     } catch (const std::exception &e) {
         std::cerr << e.what() << "\n";

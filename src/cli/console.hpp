@@ -16,4 +16,17 @@ namespace dm::cli {
         bool input_utf8_ = false;
         bool output_utf8_ = false;
     };
+
+    // Поки об'єкт живий, перший Ctrl+C (Ctrl+Break) лише ставить прапорець, другий завершує процес.
+    // Прапорець і обробник спільні для всієї програми, тож об'єкт має бути один (у main).
+    class InterruptGuard {
+    public:
+        InterruptGuard();
+        ~InterruptGuard();
+        InterruptGuard(const InterruptGuard&) = delete;
+        InterruptGuard& operator=(const InterruptGuard&) = delete;
+        InterruptGuard(InterruptGuard&&) = delete;
+        InterruptGuard& operator=(InterruptGuard&&) = delete;
+        [[nodiscard]] bool interrupted() const noexcept;
+    };
 }
