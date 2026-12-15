@@ -1,6 +1,6 @@
 #include "cli/command_processor.hpp"
 #include "cli/console.hpp"
-#include "cli/state_saver.hpp"
+#include "app/state_saver.hpp"
 #include "core/curl_global.hpp"
 #include "core/download_manager.hpp"
 #include "core/state_store.hpp"
@@ -34,7 +34,7 @@ int main() {
 
         // saver оголошений перед менеджером, тож знищиться після нього:
         // потоки менеджера викликають слухача аж до свого завершення.
-        dm::cli::StateSaver saver(state_file);
+        dm::app::StateSaver saver(state_file);
         dm::core::DownloadManager manager(
             dm::core::download_once, thread_count, dm::core::RetryPolicy{},
             [&saver](const std::vector<dm::core::TaskInfo> &tasks) { saver.save(tasks); });

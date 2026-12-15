@@ -1,5 +1,5 @@
 #include "cli/commands.hpp"
-
+#include "app/format.hpp"
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -8,12 +8,12 @@
 
 namespace fs = std::filesystem;
 
-using dm::cli::format_bytes;
-using dm::cli::format_progress;
-using dm::cli::format_speed;
+using dm::app::format_bytes;
+using dm::app::format_progress;
+using dm::app::format_speed;
 using dm::cli::format_task_row;
 using dm::cli::parse_task_id;
-using dm::cli::state_name;
+using dm::app::state_name;
 using dm::core::TaskId;
 using dm::core::TaskInfo;
 using dm::core::TaskState;

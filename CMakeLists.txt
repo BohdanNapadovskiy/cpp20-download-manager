@@ -75,22 +75,34 @@ target_link_libraries(dm_core PRIVATE dm_warnings)
 target_link_libraries(dm_core PRIVATE CURL::libcurl)
 target_link_libraries(dm_core PRIVATE nlohmann_json::nlohmann_json)
 
+set(DM_APP_SOURCES
+        src/app/file_names.cpp
+        src/app/file_names.hpp
+        src/app/format.cpp
+        src/app/format.hpp
+        src/app/state_saver.cpp
+        src/app/state_saver.hpp
+)
+add_library(dm_app STATIC ${DM_APP_SOURCES})
+target_link_libraries(dm_app PUBLIC dm_core)
+target_link_libraries(dm_app PRIVATE dm_warnings)
+
 set(DM_CLI_SOURCES
         src/cli/commands.cpp
+        src/cli/commands.hpp
         src/cli/console.cpp
-        src/cli/state_saver.cpp
-        src/cli/state_saver.hpp
+        src/cli/console.hpp
         src/cli/command_processor.cpp
         src/cli/command_processor.hpp
 )
 add_library(dm_cli STATIC ${DM_CLI_SOURCES})
-target_link_libraries(dm_cli PUBLIC dm_core)
+target_link_libraries(dm_cli PUBLIC dm_app)
 target_link_libraries(dm_cli PRIVATE dm_warnings)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()
 qt_add_executable(dm_gui WIN32 src/gui/main.cpp src/gui/main_window.cpp src/gui/main_window.hpp)
-target_link_libraries(dm_gui PRIVATE dm_core Qt6::Widgets dm_warnings)
+target_link_libraries(dm_gui PRIVATE dm_app Qt6::Widgets dm_warnings)
 
 add_executable(download-manager src/main.cpp)
 target_link_options(download-manager PRIVATE

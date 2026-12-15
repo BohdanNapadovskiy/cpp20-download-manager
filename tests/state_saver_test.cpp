@@ -1,4 +1,4 @@
-#include "cli/state_saver.hpp"
+#include "app/state_saver.hpp"
 #include "core/state_store.hpp"
 #include "test_sandbox.hpp"
 
@@ -14,7 +14,7 @@
 
 namespace fs = std::filesystem;
 
-using dm::cli::StateSaver;
+using dm::app::StateSaver;
 using dm::core::TaskInfo;
 using dm::core::TaskState;
 

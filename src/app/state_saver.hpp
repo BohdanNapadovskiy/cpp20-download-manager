@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-namespace dm::cli {
+namespace dm::app {
     class StateSaver {
     public:
         explicit StateSaver(std::filesystem::path state_file);

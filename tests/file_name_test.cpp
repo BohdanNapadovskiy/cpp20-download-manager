@@ -1,12 +1,11 @@
-#include "cli/commands.hpp"
-
+#include "app/file_names.hpp"
 #include <gtest/gtest.h>
 
 #include <string>
 
-using dm::cli::file_name_from_url;
-using dm::cli::percent_decode;
-using dm::cli::sanitize_file_name;
+using dm::app::file_name_from_url;
+using dm::app::percent_decode;
+using dm::app::sanitize_file_name;
 
 // Behaviour checked by these tests (step 5½, README "Поведінка", "Куди зберігати"):
 //   * percent_decode turns every %XX (two hex digits, any case) into one byte, so %D0%B7 gives the

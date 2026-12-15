@@ -1,8 +1,8 @@
-#include "cli/state_saver.hpp"
+#include "app/state_saver.hpp"
 #include "core/state_store.hpp"
 
 
-namespace dm::cli {
+namespace dm::app {
 
     StateSaver::StateSaver(std::filesystem::path state_file) : state_file_(std::move(state_file)) {}
 

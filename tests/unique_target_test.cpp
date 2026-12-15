@@ -1,4 +1,4 @@
-#include "cli/commands.hpp"
+#include "app/file_names.hpp"
 
 #include <gtest/gtest.h>
 
@@ -13,8 +13,8 @@
 
 namespace fs = std::filesystem;
 
-using dm::cli::PathTaken;
-using dm::cli::unique_target;
+using dm::app::PathTaken;
+using dm::app::unique_target;
 
 // Behaviour checked by these tests (step 5½, README "Поведінка", "Куди зберігати"):
 //   * the name is kept when neither the file nor its .part is taken;

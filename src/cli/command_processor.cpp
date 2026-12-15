@@ -1,4 +1,5 @@
 #include "cli/command_processor.hpp"
+#include "app/file_names.hpp"
 #include <format>
 #include <algorithm>
 #include <cctype>
@@ -27,9 +28,9 @@ namespace dm::cli {
 
 
     CommandProcessor::CommandProcessor(core::DownloadManager &manager, std::filesystem::path downloads_dir,
-                                       PathTaken is_taken) : manager_(manager),
-                                                             downloads_dir_(std::move(downloads_dir)),
-                                                             is_taken_(std::move(is_taken)) {
+                                       app::PathTaken is_taken) : manager_(manager),
+                                                                  downloads_dir_(std::move(downloads_dir)),
+                                                                  is_taken_(std::move(is_taken)) {
     }
 
     std::string CommandProcessor::execute(std::string_view line) {
@@ -73,7 +74,7 @@ namespace dm::cli {
         if (!starts_with_icase(url, "http://") && !starts_with_icase(url, "https://")) {
             return "add: only http:// and https:// URLs are supported";
         }
-        auto name = args.size() == 2 ? sanitize_file_name(args[1]) : file_name_from_url(url);
+        auto name = args.size() == 2 ? app::sanitize_file_name(args[1]) : app::file_name_from_url(url);
         const std::u8string path_file_name(
             reinterpret_cast<const char8_t *>(name.data()),
             name.size()
@@ -92,7 +93,7 @@ namespace dm::cli {
         if (ec) {
             return std::format("add: cannot create the downloads directory: {}", ec.message());
         }
-        auto target = unique_target(downloads_dir_, name, is_taken_);
+        auto target = app::unique_target(downloads_dir_, name, is_taken_);
         if (!target) {
             return std::format("add: no free file name for {}", name);
         }
