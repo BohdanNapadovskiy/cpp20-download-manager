@@ -87,6 +87,11 @@ add_library(dm_cli STATIC ${DM_CLI_SOURCES})
 target_link_libraries(dm_cli PUBLIC dm_core)
 target_link_libraries(dm_cli PRIVATE dm_warnings)
 
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+qt_standard_project_setup()
+qt_add_executable(dm_gui WIN32 src/gui/main.cpp src/gui/main_window.cpp src/gui/main_window.hpp)
+target_link_libraries(dm_gui PRIVATE dm_core Qt6::Widgets dm_warnings)
+
 add_executable(download-manager src/main.cpp)
 target_link_options(download-manager PRIVATE
             $<$<CONFIG:Release>:-static-libgcc -static-libstdc++>)
