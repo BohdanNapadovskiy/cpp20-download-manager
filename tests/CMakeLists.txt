@@ -45,6 +45,7 @@ add_executable(dm_tests
         list_format_test.cpp
         state_saver_test.cpp
         command_processor_test.cpp
+        add_download_test.cpp
         download_manager_test.cpp
         criteria_test.cpp
 )

@@ -82,6 +82,8 @@ set(DM_APP_SOURCES
         src/app/format.hpp
         src/app/state_saver.cpp
         src/app/state_saver.hpp
+        src/app/add_download.cpp
+        src/app/add_download.hpp
 )
 add_library(dm_app STATIC ${DM_APP_SOURCES})
 target_link_libraries(dm_app PUBLIC dm_core)

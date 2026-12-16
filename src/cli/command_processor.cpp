@@ -1,25 +1,9 @@
 #include "cli/command_processor.hpp"
-#include "app/file_names.hpp"
+#include "app/add_download.hpp"
 #include <format>
-#include <algorithm>
-#include <cctype>
 
 namespace dm::cli {
     namespace {
-        bool starts_with_icase(std::string_view str, std::string_view prefix) {
-            if (str.size() < prefix.size()) {
-                return false;
-            }
-
-            return std::equal(
-                prefix.begin(), prefix.end(),
-                str.begin(),
-                [](unsigned char a, unsigned char b) {
-                    return std::tolower(a) == std::tolower(b);
-                }
-            );
-        }
-
         [[nodiscard]] std::string filename_utf8(const std::filesystem::path &path) {
             const auto u8 = path.filename().u8string();
             return std::string(reinterpret_cast<const char *>(u8.data()), u8.size());
@@ -70,35 +54,12 @@ namespace dm::cli {
         if (args.size() != 1 && args.size() != 2) {
             return "usage: add <url> [file]";
         }
-        const auto &url = args[0];
-        if (!starts_with_icase(url, "http://") && !starts_with_icase(url, "https://")) {
-            return "add: only http:// and https:// URLs are supported";
+        auto result = app::add_download(manager_, downloads_dir_, args[0],
+                                        args.size() == 2 ? std::optional(args[1]) : std::nullopt, is_taken_);
+        if (!result.ok()) {
+            return "add: " + result.error;
         }
-        auto name = args.size() == 2 ? app::sanitize_file_name(args[1]) : app::file_name_from_url(url);
-        const std::u8string path_file_name(
-            reinterpret_cast<const char8_t *>(name.data()),
-            name.size()
-        );
-        const auto wanted = downloads_dir_ / path_file_name;
-        const auto tasks = manager_.snapshot();
-
-        for (const auto &task: tasks) {
-            if (task.target_path == wanted && task.state != core::TaskState::Completed
-                && task.state != core::TaskState::Canceled) {
-                return std::format("add: task {} already downloads {}", task.id, name);
-            }
-        }
-        std::error_code ec;
-        std::filesystem::create_directories(downloads_dir_, ec);
-        if (ec) {
-            return std::format("add: cannot create the downloads directory: {}", ec.message());
-        }
-        auto target = app::unique_target(downloads_dir_, name, is_taken_);
-        if (!target) {
-            return std::format("add: no free file name for {}", name);
-        }
-        auto id = manager_.add(url, *target);
-        return std::format("added {}: {}", id, filename_utf8(*target));
+        return std::format("added {}: {}", *result.id, filename_utf8(result.target));
     }
 
     std::string CommandProcessor::list() {
