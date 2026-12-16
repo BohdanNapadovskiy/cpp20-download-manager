@@ -1,5 +1,6 @@
 #include "app/file_names.hpp"
 #include <string>
+#include <system_error>
 
 namespace {
     constexpr std::size_t max_suffix = 9999;
@@ -99,4 +100,8 @@ namespace dm::app {
         return str_file_name;
     }
 
+    bool taken_on_disk(const std::filesystem::path &path) {
+        std::error_code ec;
+        return std::filesystem::exists(path, ec) || ec;
+    }
 }

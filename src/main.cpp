@@ -10,7 +10,6 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
-#include <system_error>
 #include <vector>
 
 int main() {
@@ -38,10 +37,7 @@ int main() {
             std::cout << "restored " << restored << " tasks\n";
         }
 
-        dm::cli::CommandProcessor commands(manager, dm::app::downloads_dir, [](const std::filesystem::path &path) {
-            std::error_code ec;
-            return std::filesystem::exists(path, ec) || ec;
-        });
+        dm::cli::CommandProcessor commands(manager, dm::app::downloads_dir, dm::app::taken_on_disk);
 
         std::cout << "type help for the list of commands\n";
         std::string line;

@@ -17,4 +17,6 @@ namespace dm::app {
     [[nodiscard]] std::string file_name_from_url(std::string_view url);
 
     [[nodiscard]] std::string sanitize_file_name(std::string_view name);
+
+    [[nodiscard]] bool taken_on_disk(const std::filesystem::path& path);
 }
