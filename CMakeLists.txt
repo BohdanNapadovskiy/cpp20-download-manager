@@ -84,6 +84,7 @@ set(DM_APP_SOURCES
         src/app/state_saver.hpp
         src/app/add_download.cpp
         src/app/add_download.hpp
+        src/app/defaults.hpp
 )
 add_library(dm_app STATIC ${DM_APP_SOURCES})
 target_link_libraries(dm_app PUBLIC dm_core)
@@ -103,7 +104,12 @@ target_link_libraries(dm_cli PRIVATE dm_warnings)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()
-qt_add_executable(dm_gui WIN32 src/gui/main.cpp src/gui/main_window.cpp src/gui/main_window.hpp)
+qt_add_executable(dm_gui WIN32
+        src/gui/main.cpp
+        src/gui/main_window.cpp
+        src/gui/main_window.hpp
+        src/gui/task_table_model.cpp
+        src/gui/task_table_model.hpp)
 target_link_libraries(dm_gui PRIVATE dm_app Qt6::Widgets dm_warnings)
 
 add_executable(download-manager src/main.cpp)

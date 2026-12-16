@@ -3,6 +3,7 @@
 #include "app/state_saver.hpp"
 #include "core/download_manager.hpp"
 #include "core/state_store.hpp"
+#include "app/defaults.hpp"
 
 #include <QApplication>
 #include <QMessageBox>
@@ -12,28 +13,23 @@
 #include <vector>
 #include <filesystem>
 
-namespace {
-    constexpr std::size_t thread_count = 3;
-}
-
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     try {
         dm::core::CurlGlobal curl;
-        const std::filesystem::path downloads_dir = "downloads";
-        const std::filesystem::path state_file = downloads_dir / "state.json";
-        auto loaded = dm::core::load_state(state_file);
+        const auto json_file = std::filesystem::path(dm::app::downloads_dir) / dm::app::state_file_name;
+        auto loaded = dm::core::load_state(json_file);
         QString load_state_error;
         if (!loaded.success) {
             load_state_error = QString::fromStdString(loaded.error_message);
         }
-        dm::app::StateSaver saver(state_file);
-        dm::core::DownloadManager manager(dm::core::download_once, thread_count, dm::core::RetryPolicy{},
+        dm::app::StateSaver saver(json_file);
+        dm::core::DownloadManager manager(dm::core::download_once, dm::app::default_thread_count, dm::core::RetryPolicy{},
                                           [&saver](const std::vector<dm::core::TaskInfo> &tasks) {
                                               saver.save(tasks);
                                           });
         auto restored = manager.restore(std::move(loaded.tasks));
-        dm::gui::MainWindow window(manager, saver, downloads_dir);
+        dm::gui::MainWindow window(manager, saver, dm::app::downloads_dir);
         window.show();
         if (restored > 0) {
             window.statusBar()->showMessage(QString("restored %1 tasks").arg(restored));

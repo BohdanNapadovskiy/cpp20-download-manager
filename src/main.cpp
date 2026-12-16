@@ -4,6 +4,7 @@
 #include "core/curl_global.hpp"
 #include "core/download_manager.hpp"
 #include "core/state_store.hpp"
+#include "app/defaults.hpp"
 
 #include <exception>
 #include <filesystem>
@@ -12,10 +13,6 @@
 #include <system_error>
 #include <vector>
 
-namespace {
-    constexpr std::size_t thread_count = 3;
-}
-
 int main() {
     try {
         dm::core::CurlGlobal curl_global;
@@ -23,27 +20,25 @@ int main() {
         // Раніше за менеджер, тож знищиться пізніше: Ctrl+C під час зупинки потоків ще перехоплюється.
         dm::cli::InterruptGuard interrupt;
 
-        const std::filesystem::path downloads_dir = "downloads";
-        const std::filesystem::path state_file = downloads_dir / "state.json";
-
         // Читаємо до створення менеджера: restore() викличе слухача, і той перезапише state.json.
-        auto loaded = dm::core::load_state(state_file);
+        const auto json_file = std::filesystem::path(dm::app::downloads_dir) / dm::app::state_file_name;
+        auto loaded = dm::core::load_state(json_file);
         if (!loaded.success) {
             std::cout << loaded.error_message << "\nstarting with an empty task list\n";
         }
 
         // saver оголошений перед менеджером, тож знищиться після нього:
         // потоки менеджера викликають слухача аж до свого завершення.
-        dm::app::StateSaver saver(state_file);
+        dm::app::StateSaver saver(json_file);
         dm::core::DownloadManager manager(
-            dm::core::download_once, thread_count, dm::core::RetryPolicy{},
+            dm::core::download_once, dm::app::default_thread_count, dm::core::RetryPolicy{},
             [&saver](const std::vector<dm::core::TaskInfo> &tasks) { saver.save(tasks); });
 
         if (const auto restored = manager.restore(std::move(loaded.tasks)); restored > 0) {
             std::cout << "restored " << restored << " tasks\n";
         }
 
-        dm::cli::CommandProcessor commands(manager, downloads_dir, [](const std::filesystem::path &path) {
+        dm::cli::CommandProcessor commands(manager, dm::app::downloads_dir, [](const std::filesystem::path &path) {
             std::error_code ec;
             return std::filesystem::exists(path, ec) || ec;
         });
