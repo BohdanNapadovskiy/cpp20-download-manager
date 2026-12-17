@@ -2,6 +2,7 @@
 #include <QMainWindow>
 #include <QWidget>
 #include <filesystem>
+#include <optional>
 
 #include "app/state_saver.hpp"
 #include "core/download_manager.hpp"
@@ -24,6 +25,10 @@ namespace dm::gui {
     private:
         void refresh();
         void on_add();
+        void on_pause();
+        void on_resume();
+        void on_cancel();
+        [[nodiscard]] std::optional<core::TaskId> selected_task() const;
 
         core::DownloadManager &manager_;
         app::StateSaver &state_saver_;

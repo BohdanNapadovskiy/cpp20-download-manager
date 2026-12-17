@@ -82,6 +82,13 @@ namespace dm::gui {
         }
     }
 
+    std::optional<core::TaskId> TaskTableModel::task_id(int row) const {
+        if (row < 0 || row >= static_cast<int>(rows_.size())) {
+            return std::nullopt;
+        }
+        return rows_[static_cast<std::size_t>(row)].id;
+    }
+
     void TaskTableModel::update(std::vector<core::TaskInfo> tasks) {
         const int old = static_cast<int>(rows_.size());
         if (static_cast<int>(tasks.size()) > old) {

@@ -9,7 +9,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QHeaderView>
-
+#include <QItemSelectionModel>
 #include "app/add_download.hpp"
 
 namespace dm::gui {
@@ -46,7 +46,17 @@ namespace dm::gui {
         view_->setSelectionMode(QAbstractItemView::SingleSelection);
         view_->setSelectionBehavior(QAbstractItemView::SelectRows);
         auto *bottom = new QHBoxLayout();
+        auto *pause_button = new QPushButton("Pause", central);
+        auto *resume_button = new QPushButton("Resume", central);
+        auto *cancel_button = new QPushButton("Cancel", central);
+        bottom->addWidget(pause_button);
+        bottom->addWidget(resume_button);
+        bottom->addWidget(cancel_button);
+        bottom->addStretch();
         main_layout->addLayout(bottom);
+        connect(pause_button, &QPushButton::clicked, this, &MainWindow::on_pause);
+        connect(resume_button, &QPushButton::clicked, this, &MainWindow::on_resume);
+        connect(cancel_button, &QPushButton::clicked, this, &MainWindow::on_cancel);
         setCentralWidget(central);
         auto *timer = new QTimer(this);
         connect(timer, &QTimer::timeout, this, &MainWindow::refresh);
@@ -74,7 +84,55 @@ namespace dm::gui {
         }
         url_edit_->clear();
         name_edit_->clear();
-        statusBar()->showMessage(QString("added %1: %2").arg(*result.id).arg(QString::fromStdWString(result.target.filename())));
+        statusBar()->showMessage(
+            QString("added %1: %2").arg(*result.id).arg(QString::fromStdWString(result.target.filename())));
         refresh();
+    }
+
+    void MainWindow::on_pause() {
+        const auto id = selected_task();
+        if (!id) {
+            QMessageBox::information(this, "Pause", "select a task first");
+            return;
+        }
+        if (!manager_.pause(*id)) {
+            QMessageBox::warning(this, "Pause", QString("cannot pause task: %1").arg(*id));
+            return;
+        }
+        refresh();
+    }
+
+    void MainWindow::on_resume() {
+        const auto id = selected_task();
+        if (!id) {
+            QMessageBox::information(this, "Resume", "select a task first");
+            return;
+        }
+        if (!manager_.resume(*id)) {
+            QMessageBox::warning(this, "Resume", QString("cannot resume task: %1").arg(*id));
+            return;
+        }
+        refresh();
+    }
+
+    void MainWindow::on_cancel() {
+        const auto id = selected_task();
+        if (!id) {
+            QMessageBox::information(this, "Cancel", "select a task first");
+            return;
+        }
+        if (!manager_.cancel(*id)) {
+            QMessageBox::warning(this, "Cancel", QString("cannot cancel task: %1").arg(*id));
+            return;
+        }
+        refresh();
+    }
+
+    std::optional<core::TaskId> MainWindow::selected_task() const {
+        auto rows = view_->selectionModel()->selectedRows();
+        if (rows.empty()) {
+            return std::nullopt;
+        }
+        return model_->task_id(rows.first().row());
     }
 }
