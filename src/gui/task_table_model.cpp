@@ -4,9 +4,41 @@
 #include <string>
 #include <QString>
 #include <QVariant>
-
+#include <QColor>
 
 namespace dm::gui {
+    namespace {
+        QVariant display_text(const core::TaskInfo &task, int column) {
+            switch (column) {
+                case TaskTableModel::ID:
+                    return task.id;
+                case TaskTableModel::File:
+                    return QString::fromStdWString(task.target_path.filename().wstring());
+                case TaskTableModel::State: {
+                    auto text = std::string(app::state_name(task.state));
+                    if (task.state == core::TaskState::Retrying) {
+                        text += std::format(" #{}", task.attempt);
+                    }
+                    return QString::fromStdString(text);
+                }
+                case TaskTableModel::Size: {
+                    const auto total_str = (task.total_bytes == 0)
+                                               ? "?"
+                                               : app::format_bytes(task.total_bytes);
+                    return QString::fromStdString(
+                        std::format("{} / {}", app::format_bytes(task.downloaded_bytes), total_str));
+                }
+                case TaskTableModel::Progress:
+                    return QString::fromStdString(app::format_progress(task.downloaded_bytes, task.total_bytes));
+                case TaskTableModel::Speed:
+                    return QString::fromStdString(app::format_speed(task.speed_bps));
+                default:
+                    return QVariant{};
+            }
+        }
+    }
+
+
     TaskTableModel::TaskTableModel(QObject *parent) : QAbstractTableModel(parent) {
     }
 
@@ -28,33 +60,25 @@ namespace dm::gui {
         if (!index.isValid()) {
             return QVariant{};
         }
-        if (role != Qt::DisplayRole) {
-            return QVariant{};
-        }
         const auto &task = rows_.at(static_cast<std::size_t>(index.row()));
-        switch (index.column()) {
-            case Column::ID:
-                return task.id;
-            case Column::File:
-                return QString::fromStdWString(task.target_path.filename().wstring());
-            case Column::State: {
-                auto text = std::string(app::state_name(task.state));
-                if (task.state == core::TaskState::Retrying) {
-                    text += std::format(" #{}", task.attempt);
+        const auto column = index.column();
+        switch (role) {
+            case Qt::DisplayRole:
+                return display_text(task, column);
+            case Qt::ToolTipRole:
+                if (column == TaskTableModel::State && task.state == core::TaskState::Failed
+                    && !task.error_message.empty()) {
+                    return QString::fromStdString(task.error_message);
                 }
-                return QString::fromStdString(text);
-            }
-            case Column::Size: {
-                const auto total_str = (task.total_bytes == 0)
-                                           ? "?"
-                                           : app::format_bytes(task.total_bytes);
-                return QString::fromStdString(
-                    std::format("{} / {}", app::format_bytes(task.downloaded_bytes), total_str));
-            }
-            case Column::Progress:
-                return QString::fromStdString(app::format_progress(task.downloaded_bytes, task.total_bytes));
-            case Column::Speed:
-                return QString::fromStdString(app::format_speed(task.speed_bps));
+                return QVariant{};
+            case Qt::ForegroundRole:
+                if (task.state == core::TaskState::Failed) {
+                    return QColor(Qt::red);
+                }
+                if (task.state == core::TaskState::Canceled || task.state == core::TaskState::Completed) {
+                    return QColor(Qt::gray);
+                }
+                return QVariant{};
             default:
                 return QVariant{};
         }

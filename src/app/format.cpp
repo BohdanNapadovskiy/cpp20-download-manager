@@ -18,15 +18,23 @@ namespace dm::app {
         return std::format("{:.1f} {}", value, units[unit_idx]);
     }
 
-    std::string format_progress(std::uint64_t downloaded, std::uint64_t total) {
+    std::optional<int> progress_percent(std::uint64_t downloaded, std::uint64_t total) {
         if (total == 0) {
-            return "?";
+            return std::nullopt;
         }
         if (downloaded >= total) {
-            return "100%";
+            return 100;
         }
         const std::uint64_t percent = (downloaded * 100) / total;
-        return std::format("{}%", percent);
+        return static_cast<int>(percent);
+    }
+
+    std::string format_progress(std::uint64_t downloaded, std::uint64_t total) {
+        const auto percent = progress_percent(downloaded, total);
+        if (!percent) {
+            return "?";
+        }
+        return std::format("{}%", *percent);
     }
 
     std::string format_speed(std::uint64_t bytes_per_second) {
@@ -52,7 +60,4 @@ namespace dm::app {
         }
         return "Unknown state";
     }
-
-
-
 }
