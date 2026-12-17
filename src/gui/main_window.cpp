@@ -1,5 +1,7 @@
 #include "gui/main_window.hpp"
 #include "gui/task_table_model.hpp"
+#include "app/add_download.hpp"
+#include "gui/progress_delegate.hpp"
 #include <QStatusBar>
 #include <QTableView>
 #include <QTimer>
@@ -10,7 +12,6 @@
 #include <QMessageBox>
 #include <QHeaderView>
 #include <QItemSelectionModel>
-#include "app/add_download.hpp"
 
 namespace dm::gui {
     MainWindow::MainWindow(core::DownloadManager &manager,
@@ -42,6 +43,9 @@ namespace dm::gui {
         auto *header = view_->horizontalHeader();
         header->setSectionResizeMode(QHeaderView::ResizeToContents);
         header->setSectionResizeMode(TaskTableModel::File, QHeaderView::Stretch);
+        view_->setItemDelegateForColumn(TaskTableModel::Progress, new ProgressDelegate(view_));
+        header->setSectionResizeMode(TaskTableModel::Progress, QHeaderView::Fixed);
+        header->resizeSection(TaskTableModel::Progress, 120);
         view_->verticalHeader()->setVisible(false);
         view_->setSelectionMode(QAbstractItemView::SingleSelection);
         view_->setSelectionBehavior(QAbstractItemView::SelectRows);

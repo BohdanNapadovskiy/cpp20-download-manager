@@ -79,6 +79,15 @@ namespace dm::gui {
                     return QColor(Qt::gray);
                 }
                 return QVariant{};
+            case Qt::UserRole: {
+                if (column != TaskTableModel::Progress) {
+                    return QVariant{};
+                }
+                if (const auto percent = app::progress_percent(task.downloaded_bytes, task.total_bytes)) {
+                    return QVariant{*percent};
+                }
+                return QVariant{};
+            }
             default:
                 return QVariant{};
         }

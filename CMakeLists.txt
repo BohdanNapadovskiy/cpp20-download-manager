@@ -109,7 +109,10 @@ qt_add_executable(dm_gui WIN32
         src/gui/main_window.cpp
         src/gui/main_window.hpp
         src/gui/task_table_model.cpp
-        src/gui/task_table_model.hpp)
+        src/gui/task_table_model.hpp
+        src/gui/progress_delegate.cpp
+        src/gui/progress_delegate.hpp
+)
 target_link_libraries(dm_gui PRIVATE dm_app Qt6::Widgets dm_warnings)
 
 add_executable(download-manager src/main.cpp)
